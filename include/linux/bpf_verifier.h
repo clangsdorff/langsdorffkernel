@@ -57,6 +57,8 @@ struct bpf_reg_state {
 
 		u32 mem_size; /* for PTR_TO_MEM | PTR_TO_MEM_OR_NULL */
 
+		u32 subprogno; /* for PTR_TO_FUNC */
+
 		/* Max size from any of the above. */
 		unsigned long raw;
 	};
@@ -197,6 +199,7 @@ struct bpf_func_state {
 	int acquired_refs;
 	struct bpf_reference_state *refs;
 	int allocated_stack;
+	bool in_callback_fn;
 	struct bpf_stack_state *stack;
 };
 
