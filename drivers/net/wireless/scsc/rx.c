@@ -359,7 +359,7 @@ static int slsi_extract_mbssids(struct slsi_dev *sdev, struct netdev_vif *ndev_v
 				continue;
 			}
 			ssid_ie = cfg80211_find_ie(WLAN_EID_SSID, sub_elem->data, sub_elem->datalen);
-			if (!ssid_ie || ssid_ie[1] >= IEEE80211_MAX_SSID_LEN)
+			if (!ssid_ie || ssid_ie[1] > IEEE80211_MAX_SSID_LEN)
 				continue;
 			ssid_len = ssid_ie[1];
 			scan_ssid = &ssid_ie[2];
@@ -448,7 +448,7 @@ static int slsi_extract_mbssids(struct slsi_dev *sdev, struct netdev_vif *ndev_v
 				continue;
 			}
 			ssid_ie = cfg80211_find_ie(WLAN_EID_SSID, sub_elem + 2, sub_len);
-			if (!ssid_ie || ssid_ie[1] >= IEEE80211_MAX_SSID_LEN)
+			if (!ssid_ie || ssid_ie[1] > IEEE80211_MAX_SSID_LEN)
 				continue;
 			ssid_len = ssid_ie[1];
 			scan_ssid = &ssid_ie[2];
@@ -1068,7 +1068,7 @@ static void slsi_scan_update_ssid_map(struct slsi_dev *sdev, struct net_device *
 			}
 		}
 
-		if (!ssid_ie) {
+		if (!ssid_ie || ssid_ie[1] > IEEE80211_MAX_SSID_LEN) {
 			scan_result = scan_result->next;
 			continue;
 		}
