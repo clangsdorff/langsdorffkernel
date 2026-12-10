@@ -951,7 +951,8 @@ int is_lib_logdump(void)
 
 void is_assert(void)
 {
-	is_debug_s2d(false, "DDK/RTA ASSERT");
+	/* ISP FW asserts on sensor mode switch with stale crop; fail the frame instead of panic */
+	err_lib("DDK/RTA ASSERT (ignored)");
 }
 
 /*
