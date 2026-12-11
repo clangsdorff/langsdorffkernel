@@ -2491,6 +2491,11 @@
 		ecs_dynamic {
 		};
 
+		tex {
+			top-app = <0x01>;
+			prio = <0x77>;
+		};
+
 		fclamp {
 
 			monitor-group {
