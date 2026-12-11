@@ -2489,7 +2489,6 @@
 		};
 
 		ecs_dynamic {
-			dynamic-busy-ratio = <0x46>;
 		};
 
 		fclamp {
