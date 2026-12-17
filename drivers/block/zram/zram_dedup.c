@@ -9,7 +9,7 @@
  * multi-comp and LRU writeback zram of this tree.
  */
 
-#include <linux/crc32c.h>
+#include <linux/crc32.h>
 #include <linux/highmem.h>
 #include <linux/log2.h>
 #include <linux/slab.h>
@@ -34,7 +34,7 @@ u64 zram_dedup_meta_size(struct zram *zram)
 
 static u32 zram_dedup_checksum(const void *mem)
 {
-	return crc32c(0, mem, PAGE_SIZE);
+	return __crc32c_le(0, mem, PAGE_SIZE);
 }
 
 static struct zram_hash *zram_dedup_bucket(struct zram *zram, u32 checksum)
