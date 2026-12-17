@@ -700,6 +700,24 @@ CFLAGS_GCOV	:= -fprofile-arcs -ftest-coverage \
 	$(call cc-disable-warning,maybe-uninitialized,)
 export CFLAGS_GCOV
 
+# clang PGO: PGO_CLANG builds an instrumented kernel, PGO_PROFDATA=<file>
+# builds with a merged profile (llvm-profdata output).
+ifdef CONFIG_PGO_CLANG
+CFLAGS_PGO_CLANG := -fprofile-generate
+else ifdef PGO_PROFDATA
+ifndef CONFIG_CC_IS_CLANG
+$(error PGO_PROFDATA requires clang)
+endif
+ifeq ($(wildcard $(PGO_PROFDATA)),)
+$(error PGO_PROFDATA: $(PGO_PROFDATA) not found)
+endif
+CFLAGS_PGO_CLANG := -fprofile-use=$(abspath $(PGO_PROFDATA)) \
+	$(call cc-disable-warning,profile-instr-unprofiled) \
+	$(call cc-disable-warning,profile-instr-out-of-date) \
+	$(call cc-disable-warning,profile-instr-missing)
+endif
+export CFLAGS_PGO_CLANG
+
 # The arch Makefiles can override CC_FLAGS_FTRACE. We may also append it later.
 ifdef CONFIG_FUNCTION_TRACER
   CC_FLAGS_FTRACE := -pg

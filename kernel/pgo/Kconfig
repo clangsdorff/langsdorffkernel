@@ -1,0 +1,34 @@
+# SPDX-License-Identifier: GPL-2.0-only
+menu "Profile Guided Optimization (PGO) (EXPERIMENTAL)"
+
+config ARCH_SUPPORTS_PGO_CLANG
+	bool
+
+config PGO_CLANG
+	bool "Enable clang's PGO-based kernel profiling"
+	depends on DEBUG_FS
+	depends on ARCH_SUPPORTS_PGO_CLANG
+	depends on CC_IS_CLANG && CLANG_VERSION >= 140000 && CLANG_VERSION < 170000
+	help
+	  This option builds an instrumented kernel that collects clang's
+	  PGO (Profile Guided Optimization) counters. Run a representative
+	  workload on it and read the raw profile from
+	  /sys/kernel/debug/pgo/profraw (debugfs must be mounted). Writing
+	  to /sys/kernel/debug/pgo/reset clears the counters.
+
+	  The raw profile has to be converted with the llvm-profdata of the
+	  same clang version:
+
+	    llvm-profdata merge --output=vmlinux.profdata vmlinux.profraw
+
+	  Rebuild the kernel without this option and with
+	  PGO_PROFDATA=<path to vmlinux.profdata> on the make command line
+	  to produce the optimized kernel.
+
+	  Only the kernel image is profiled, loadable modules are not.
+	  An instrumented kernel is significantly larger and slower, and
+	  must not be used for anything but profile collection.
+
+	  If unsure, say N.
+
+endmenu
