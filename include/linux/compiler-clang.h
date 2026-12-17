@@ -113,6 +113,11 @@
 #define __no_sanitize_coverage
 #endif
 
+/* Needed by noinstr when building with CONFIG_PGO_CLANG. */
+#if __has_attribute(__no_profile_instrument_function__)
+#define __no_profile __attribute__((__no_profile_instrument_function__))
+#endif
+
 #if __has_feature(shadow_call_stack)
 # define __noscs	__attribute__((__no_sanitize__("shadow-call-stack")))
 #endif

@@ -201,10 +201,14 @@ struct ftrace_likely_data {
 #define __no_sanitize_or_inline __always_inline
 #endif
 
+#ifndef __no_profile
+#define __no_profile
+#endif
+
 /* Section for code which can't be instrumented at all */
 #define noinstr								\
 	noinline notrace __attribute((__section__(".noinstr.text")))	\
-	__no_kcsan __no_sanitize_address __no_sanitize_coverage
+	__no_kcsan __no_sanitize_address __no_sanitize_coverage __no_profile
 
 #endif /* __KERNEL__ */
 
