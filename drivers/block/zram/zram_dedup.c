@@ -10,6 +10,7 @@
  */
 
 #include <linux/crc32.h>
+#include <linux/genhd.h>
 #include <linux/highmem.h>
 #include <linux/log2.h>
 #include <linux/slab.h>
