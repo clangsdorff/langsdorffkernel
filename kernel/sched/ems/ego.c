@@ -11,6 +11,7 @@
 #include <linux/sched/cpufreq.h>
 #include <linux/cpu_pm.h>
 #include <linux/cpufreq.h>
+#include <linux/moduleparam.h>
 #include <trace/hooks/cpuidle.h>
 
 #include "../sched.h"
@@ -122,21 +123,23 @@ get_diff_num_levels(struct cpufreq_policy *policy, unsigned int freq)
 	return abs(index1 - index2);
 }
 
-#define ESG_MAX_DELAY_PERIODS 5
+static unsigned int esg_max_delay_periods = 3;
+module_param(esg_max_delay_periods, uint, 0644);
 /*
  * Return true if we can delay frequency update because the requested frequency
  * change is not large enough, and false if it is large enough. The condition
  * for determining large enough compares the number of frequency level change
  * vs., elapsed time since last frequency update. For example,
- * ESG_MAX_DELAY_PERIODS of 5 would mean immediate frequency change is allowed
- * only if the change in frequency level is greater or equal to 5;
+ * esg_max_delay_periods of 3 would mean immediate frequency change is allowed
+ * only if the change in frequency level is greater or equal to 3;
  * It also means change in frequency level equal to 1 would need to
- * wait 5 ticks for it to take effect.
+ * wait 3 ticks for it to take effect.
  */
 static bool ego_postpone_freq_update(struct ego_policy *egp,
 				u64 time, unsigned int target_freq)
 {
 	unsigned int diff_num_levels, num_periods, elapsed, margin;
+	unsigned int max_periods = READ_ONCE(esg_max_delay_periods);
 
 	if (egp->need_freq_update)
 		return false;
@@ -148,11 +151,11 @@ static bool ego_postpone_freq_update(struct ego_policy *egp,
 
 	margin  = egp->freq_update_delay_ns >> 2;
 	num_periods = (elapsed + margin) / egp->freq_update_delay_ns;
-	if (num_periods > ESG_MAX_DELAY_PERIODS)
+	if (num_periods > max_periods)
 		return false;
 
 	diff_num_levels = get_diff_num_levels(egp->policy, target_freq);
-	if (diff_num_levels > ESG_MAX_DELAY_PERIODS - num_periods)
+	if (diff_num_levels > max_periods - num_periods)
 		return false;
 	else
 		return true;
