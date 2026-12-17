@@ -42,7 +42,7 @@ config ZRAM_MULTI_COMP
 config ZRAM_DEDUP
 	bool "Deduplication support for ZRAM data"
 	depends on ZRAM
-	select LIBCRC32C
+	select CRC32
 	help
 	  Share one compressed object between all slots that hold the same
 	  page content. Each stored object costs an extra 48 bytes of
