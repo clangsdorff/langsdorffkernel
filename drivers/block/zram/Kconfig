@@ -39,6 +39,29 @@ config ZRAM_MULTI_COMP
 	  compression algorithm. Note, that IDLE page recompression
 	  requires ZRAM_MEMORY_TRACKING.
 
+config ZRAM_DEDUP
+	bool "Deduplication support for ZRAM data"
+	depends on ZRAM
+	select LIBCRC32C
+	help
+	  Share one compressed object between all slots that hold the same
+	  page content. Each stored object costs an extra 48 bytes of
+	  metadata and each swap-out pays a crc32c over the page, so the
+	  benefit depends on how much of the stored data is duplicated.
+	  Compare dup_data_size and meta_data_size in mm_stat before
+	  relying on it.
+
+	  Deduplication is enabled per device by writing 1 to
+	  /sys/block/zramX/use_dedup before disksize is set.
+
+config ZRAM_DEDUP_DEFAULT
+	bool "Enable deduplication on every zram device by default"
+	depends on ZRAM_DEDUP
+	help
+	  Initial value of use_dedup. The vendor init sets disksize before
+	  userspace modules run, so without this the sysfs knob is too late
+	  for the boot-time swap device.
+
 config ZRAM_MEMORY_TRACKING
 	bool "Track zRam block status"
 	depends on ZRAM && DEBUG_FS
