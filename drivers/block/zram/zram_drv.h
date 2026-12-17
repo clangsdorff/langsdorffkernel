@@ -19,6 +19,8 @@
 #include <linux/zsmalloc.h>
 #include <linux/crypto.h>
 #include <linux/mm.h>
+#include <linux/rbtree.h>
+#include <linux/spinlock.h>
 
 #include "zcomp.h"
 
@@ -68,6 +70,27 @@ enum zram_pageflags {
 
 /*-- Data structures */
 
+/*
+ * Object shared by every slot that holds the same page content. With
+ * deduplication enabled table.handle points at one of these instead of
+ * holding the zsmalloc handle. All fields except refcount are immutable
+ * once the entry is visible; refcount is protected by the hash bucket lock
+ * for hashed entries, an unhashed entry always has exactly one owner.
+ */
+struct zram_entry {
+	struct rb_node rb_node;
+	unsigned long handle;
+	u32 checksum;
+	u32 len;
+	u32 refcount;
+	u8 prio;
+};
+
+struct zram_hash {
+	spinlock_t lock;
+	struct rb_root rb_root;
+};
+
 /* Allocated for each disk page */
 struct zram_table_entry {
 	union {
@@ -97,6 +120,10 @@ struct zram_stats {
 	atomic_long_t max_used_pages;	/* no. of maximum pages stored */
 	atomic64_t writestall;		/* no. of write slow paths */
 	atomic64_t miss_free;		/* no. of missed free */
+#ifdef CONFIG_ZRAM_DEDUP
+	atomic64_t dup_data_size;	/* compressed bytes saved by sharing */
+	atomic64_t meta_data_size;	/* bytes used by zram_entry objects */
+#endif
 #ifdef	CONFIG_ZRAM_WRITEBACK
 	atomic64_t bd_count;		/* no. of pages in backing device */
 	atomic64_t bd_reads;		/* no. of reads from backing device */
@@ -203,6 +230,13 @@ struct zram {
 	 */
 	bool claim; /* Protected by bdev->bd_mutex */
 	struct file *backing_dev;
+#ifdef CONFIG_ZRAM_DEDUP
+	struct zram_hash *hash;
+	size_t hash_size;
+	struct kmem_cache *entry_cache;
+	bool use_dedup;		/* user setting, only changeable before disksize */
+	bool dedup_active;	/* table.handle holds struct zram_entry */
+#endif
 #ifdef CONFIG_ZRAM_WRITEBACK
 	spinlock_t wb_limit_lock;
 	bool wb_limit_enable;
@@ -232,4 +266,15 @@ struct zram {
 	struct zram_writeback_buffer *buf;
 #endif
 };
+
+static inline struct zcomp *zram_get_comp(struct zram *zram, u32 prio)
+{
+#ifdef CONFIG_ZRAM_MULTI_COMP
+	if (prio != ZRAM_PRIMARY_COMP)
+		return zram->recomps[prio];
+#endif
+	return zram->comp;
+}
+
+#include "zram_dedup.h"
 #endif
