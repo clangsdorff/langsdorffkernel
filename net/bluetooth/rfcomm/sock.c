@@ -122,7 +122,7 @@ static struct sock *__rfcomm_get_listen_sock_by_addr(u8 channel, bdaddr_t *src)
 }
 
 /* Find socket with channel and source bdaddr.
- * Returns closest match with an extra reference held.
+ * Returns closest match.
  */
 static struct sock *rfcomm_get_sock_by_channel(int state, u8 channel, bdaddr_t *src)
 {
@@ -136,24 +136,14 @@ static struct sock *rfcomm_get_sock_by_channel(int state, u8 channel, bdaddr_t *
 
 		if (rfcomm_pi(sk)->channel == channel) {
 			/* Exact match. */
-			if (!bacmp(&rfcomm_pi(sk)->src, src)) {
-				sock_hold(sk);
+			if (!bacmp(&rfcomm_pi(sk)->src, src))
 				break;
-			}
 
 			/* Closest match */
-			if (!bacmp(&rfcomm_pi(sk)->src, BDADDR_ANY)) {
-				if (sk1)
-					sock_put(sk1);
-
+			if (!bacmp(&rfcomm_pi(sk)->src, BDADDR_ANY))
 				sk1 = sk;
-				sock_hold(sk1);
-			}
 		}
 	}
-
-	if (sk && sk1)
-		sock_put(sk1);
 
 	read_unlock(&rfcomm_sk_list.lock);
 
@@ -943,7 +933,6 @@ int rfcomm_connect_ind(struct rfcomm_session *s, u8 channel, struct rfcomm_dlc *
 {
 	struct sock *sk, *parent;
 	bdaddr_t src, dst;
-	bool defer_setup = false;
 	int result = 0;
 
 	BT_DBG("session %p channel %d", s, channel);
@@ -955,12 +944,7 @@ int rfcomm_connect_ind(struct rfcomm_session *s, u8 channel, struct rfcomm_dlc *
 	if (!parent)
 		return 0;
 
-	lock_sock(parent);
-	
-	if (parent->sk_state != BT_LISTEN)
-		goto done;
-
-	defer_setup = test_bit(BT_SK_DEFER_SETUP, &bt_sk(parent)->flags);
+	bh_lock_sock(parent);
 
 	/* Check for backlog size */
 	if (sk_acceptq_is_full(parent)) {
@@ -987,12 +971,10 @@ int rfcomm_connect_ind(struct rfcomm_session *s, u8 channel, struct rfcomm_dlc *
 	result = 1;
 
 done:
-	release_sock(parent);
+	bh_unlock_sock(parent);
 
-	if (defer_setup)
+	if (test_bit(BT_SK_DEFER_SETUP, &bt_sk(parent)->flags))
 		parent->sk_state_change(parent);
-
-	sock_put(parent);
 
 	return result;
 }

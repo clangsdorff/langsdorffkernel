@@ -33,6 +33,10 @@ obj-$(CONFIG_EXYNOS_DEBUG)      += debug/
 obj-$(CONFIG_EXYNOS_BCM_DBG)    += exynos-bcm_dbg.o exynos-bcm_dbg-dt.o
 obj-$(CONFIG_EXYNOS_BCM_DBG_DUMP)       += exynos-bcm_dbg-dump.o
 
+obj-$(CONFIG_EXYNOS_ASV_ARM)   += exynos5422-asv.o
+
+obj-$(CONFIG_EXYNOS_CHIPID)    += exynos-chipid.o exynos-asv.o
+
 # ECT
 obj-$(CONFIG_ECT)               += ect_parser/
 
