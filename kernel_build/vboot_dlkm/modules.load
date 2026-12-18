@@ -161,7 +161,6 @@ hid-ntrig.ko
 hid-ortek.ko
 hid-pl.ko
 hid-petalynx.ko
-hid-primax.ko
 hid-saitek.ko
 hid-sjoy.ko
 hid-speedlink.ko
