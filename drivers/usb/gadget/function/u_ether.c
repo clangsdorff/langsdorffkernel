@@ -995,7 +995,6 @@ struct net_device *gether_setup_name_default(const char *netname)
 	spin_lock_init(&dev->req_lock);
 	INIT_WORK(&dev->work, eth_work);
 #ifdef CONFIG_USB_F_RNDIS
-	g_eth_dev = dev;
 	INIT_WORK(&g_rndis_mp.rx_work, process_rx_w);
 #endif
 	INIT_LIST_HEAD(&dev->tx_reqs);
@@ -1305,6 +1304,7 @@ struct net_device *gether_connect(struct gether *link)
 		g_rndis_mp.tx_skb_hold_count = 0;
 		g_rndis_mp.no_tx_req_used = 0;
 		g_rndis_mp.tx_req_bufsize = 0;
+		g_eth_dev = dev;
 		dev->port_usb = link;
 		if (netif_running(dev->net)) {
 			if (link->open)
