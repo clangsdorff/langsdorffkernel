@@ -15,7 +15,8 @@
 - Backported f2fs block age extent cache from Linux 6.2, less garbage collection on the eMMC.
 - zram recompression with zstd 1.5.7 and 8-page zsmalloc chains, more apps stay in memory.
 - Multi-gen LRU page cache fix, frequently read app files stay cached.
-- Backported BPF features from Linux 5.15 and BPF atomics from Linux 5.12/5.18, required by the Android 17 QPR2 network stack.
+- Backported BPF features from Linux 5.15, required by the Android 17 QPR2 network stack.
+- Backported BPF atomics from Linux 5.12 and 5.18 arm64 JIT support, for the kernel wakelock duration BPF program.
 - Official KernelSU v3.3.1 with SUSFS v2.3.0.
 - Dex touchpad support for OneUI ROMs.
 - Removed firmware checks from check_connection in novatek touchscreen driver to fix 2 seconds delay for RestlessOS treble patchset based GSI's
