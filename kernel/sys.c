@@ -1267,8 +1267,9 @@ DECLARE_RWSEM(uts_sem);
 #define override_architecture(name)	0
 #endif
 
-static void override_custom_release(char __user *release)
+static int override_custom_release(char __user *release)
 {
+	int ret = 0;
 #ifdef CONFIG_UNAME_OVERRIDE
 	/* 64 is enough... maybe */
 	#define TARGET_BUF_LEN 64
@@ -1280,7 +1281,7 @@ static void override_custom_release(char __user *release)
 
 	buf = kstrdup_quotable_cmdline(current, GFP_KERNEL);
 	if (buf == NULL)
-		return;
+		return 0;
 
 	for (p = uname_override_target; *p; p += len) {
 		len = strcspn(p, ",");
@@ -1288,8 +1289,8 @@ static void override_custom_release(char __user *release)
 			memcpy(target_buf, p, len);
 			target_buf[len] = '\0';
 			if (strstr(buf, target_buf)) {
-				copy_to_user(release, CONFIG_UNAME_OVERRIDE_STRING,
-					       strlen(CONFIG_UNAME_OVERRIDE_STRING) + 1);
+				ret = copy_to_user(release, CONFIG_UNAME_OVERRIDE_STRING,
+						   strlen(CONFIG_UNAME_OVERRIDE_STRING) + 1);
 				break;
 			}
 		}
@@ -1300,6 +1301,7 @@ static void override_custom_release(char __user *release)
 	kfree(buf);
 	#undef TARGET_BUF_LEN
 #endif
+	return ret;
 }
 
 /*
@@ -1352,7 +1354,8 @@ SYSCALL_DEFINE1(newuname, struct new_utsname __user *, name)
 	if (copy_to_user(name, &tmp, sizeof(tmp)))
 		return -EFAULT;
 
-	override_custom_release(name->release);
+	if (override_custom_release(name->release))
+		return -EFAULT;
 	if (override_release(name->release, sizeof(name->release)))
 		return -EFAULT;
 	if (override_architecture(name))
