@@ -148,8 +148,8 @@ echo "Building boot image..."
 $MKBOOTIMG --header_version 4 \
     --kernel "$OUT_KERNEL" \
     --output "$OUT_BOOTIMG" \
-    --os_version 14.0.0 \
-    --os_patch_level 2025-04 || exit 1
+    --os_version 15.0.0 \
+    --os_patch_level 2026-11 || exit 1
 
 echo "Done!"
 echo "Building vendor_boot image..."
@@ -169,8 +169,8 @@ $MKBOOTIMG --header_version 4 \
     --ramdisk_type dlkm \
     --ramdisk_name dlkm \
     --vendor_ramdisk_fragment "$(pwd)/ramdisk_dlkm.lz4" \
-    --os_version 14.0.0 \
-    --os_patch_level 2025-04 || exit 1
+    --os_version 15.0.0 \
+    --os_patch_level 2026-11 || exit 1
 
 cd "$DIR"
 
