@@ -7,6 +7,7 @@
 - Every GPU clock step reachable and holdable. 1105 MHz opens at 65% utilization, 1196 MHz at 70%.
 - Floor under the GPU clock ceiling, default 1001 MHz.
 - Runtime tunables for the GPU ceiling floor and the governor redirect.
+- Backported BPF features from Linux 5.15, required by the Android 17 QPR2 network stack.
 - Official KernelSU v3.3.1 with SUSFS v2.3.0.
 - Dex touchpad support for OneUI ROMs.
 - Removed firmware checks from check_connection in novatek touchscreen driver to fix 2 seconds delay for RestlessOS treble patchset based GSI's
@@ -48,6 +49,8 @@
 - CPU & GPU Overclock, `${fps_position}` hook, updated sdfat driver: [Gabriel2392](https://github.com/Gabriel2392)
 - Dex touchpad support: [rsuntk](https://github.com/rsuntk)
 - KernelSU: [tiann](https://github.com/tiann/)
+- BPF backports: Yonghong Song, Stanislav Fomichev, Xu Liu and the other Linux BPF developers, checked against the [LineageOS](https://github.com/LineageOS/android_kernel_qcom_sm8450) sm8450 series by ExtremeXT
+- uname override for bpfloader and netd: [Juhyung Park](https://github.com/arter97), [Pzqqt](https://github.com/Pzqqt)
 
 # Download
 - Download (version)**e** for Enforcing, **en** for no overclock & root variant
