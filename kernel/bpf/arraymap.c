@@ -655,8 +655,9 @@ static const struct bpf_iter_seq_info iter_seq_info = {
 	.seq_priv_size		= sizeof(struct bpf_iter_seq_array_map_info),
 };
 
-static int bpf_for_each_array_elem(struct bpf_map *map, void *callback_fn,
-				   void *callback_ctx, u64 flags)
+/* the jited callback has no cfi jump table entry */
+static int __nocfi bpf_for_each_array_elem(struct bpf_map *map, void *callback_fn,
+					   void *callback_ctx, u64 flags)
 {
 	u32 i, key, num_elems = 0;
 	struct bpf_array *array;
