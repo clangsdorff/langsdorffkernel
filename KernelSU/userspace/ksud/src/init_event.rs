@@ -8,6 +8,29 @@ use anyhow::{Context, Result};
 use log::{error, info, warn};
 use std::{path::Path, time::Instant};
 
+fn request_fastbootd_reboot() -> bool {
+    // Android init uses bootloader fastboot when dynamic partitions are disabled
+    if !matches!(
+        utils::getprop("ro.boot.dynamic_partitions").as_deref(),
+        Some("1" | "y" | "yes" | "on" | "true")
+    ) {
+        info!("fastbootd rescue skipped: dynamic partitions are not enabled");
+        return false;
+    }
+
+    // SAFETY: Both C strings are NUL-terminated and valid for this call
+    let ret = unsafe {
+        libc::__system_property_set(c"sys.powerctl".as_ptr(), c"reboot,fastboot".as_ptr())
+    };
+    if ret != 0 {
+        warn!("failed to request fastbootd reboot ({ret}), continue normal boot");
+        return false;
+    }
+
+    info!("fastbootd rescue requested, rebooting through Android init");
+    true
+}
+
 pub fn on_post_fs_data() -> Result<()> {
     if let Err(e) = ksucalls::ensure_uapi_version_matched() {
         error!("{e:#}, skip on_post_fs_data");
@@ -15,6 +38,10 @@ pub fn on_post_fs_data() -> Result<()> {
     }
 
     ksucalls::report_post_fs_data();
+
+    if ksucalls::check_kernel_fastbootd() && request_fastbootd_reboot() {
+        return Ok(());
+    }
 
     utils::umask(0);
 
@@ -49,6 +76,8 @@ pub fn on_post_fs_data() -> Result<()> {
 
     assets::ensure_binaries(true).with_context(|| "Failed to extract bin assets")?;
 
+    crate::hot_install::clean_trash();
+
     // if we are in safe mode, we should disable all modules
     if safe_mode {
         warn!("safe mode, skip post-fs-data scripts and disable all modules!");
@@ -66,11 +95,11 @@ pub fn on_post_fs_data() -> Result<()> {
         warn!("prune modules failed: {e}");
     }
 
-    // Refresh /metadata/watchdog/ksu/modules.rc so the next boot's kernel hook sees the
+    // Refresh /metadata/watchdog/ksu/{modules.rc,preinit/} so the next boot's kernel hook sees the
     // current module set. Acts as a safety net when state was changed outside
     // of ksud's normal mutation commands.
-    if let Err(e) = crate::module::regenerate_preinit_rc() {
-        warn!("regenerate preinit rc failed: {e}");
+    if let Err(e) = crate::module::regenerate_preinit() {
+        warn!("regenerate preinit failed: {e:#}");
     }
 
     if let Err(e) = restorecon::restorecon() {
@@ -180,6 +209,8 @@ pub fn on_boot_completed() {
 
     ksucalls::report_boot_complete();
     info!("on_boot_completed triggered!");
+
+    crate::preinit::on_boot_completed();
 
     run_stage("boot-completed", ScriptWait::NoWait);
 }

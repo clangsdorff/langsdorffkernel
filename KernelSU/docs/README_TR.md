@@ -4,7 +4,7 @@
 
 <img src="https://kernelsu.org/logo.png" style="width: 96px;" alt="logo">
 
-Android cihazlar için kernel tabanlı root çözümü.
+Android cihazlar için çekirdek tabanlı root çözümü.
 
 [![Latest release](https://img.shields.io/github/v/release/tiann/KernelSU?label=Release&logo=github)](https://github.com/tiann/KernelSU/releases/latest)
 [![Weblate](https://img.shields.io/badge/Localization-Weblate-teal?logo=weblate)](https://hosted.weblate.org/engage/kernelsu)
@@ -14,13 +14,13 @@ Android cihazlar için kernel tabanlı root çözümü.
 
 ## Özellikler
 
-1. Kernel-tabanlı `su` ve root erişimi yönetimi.
-2. [metamodules](https://kernelsu.org/guide/metamodule.html)'ye dayalı modül sistemi: Systemless modifikasyonlar için takılabilir altyapı.
+1. Çekirdek-tabanlı `su` ve root erişimi yönetimi.
+2. [metamodules](https://kernelsu.org/guide/metamodule.html)'ye dayalı modül sistemi: Sistemsiz modifikasyonlar için takılabilir altyapı.
 3. [Uygulama profili](https://kernelsu.org/guide/app-profile.html): Root gücünü bir kafese kapatın.
 
 ## Uyumluluk Durumu
 
-KernelSU resmi olarak Android GKI 2.0 cihazlarını (5.10+ kernelli) destekler, eski kernellerle de (4.14+) uyumludur, ancak kerneli kendinizin derlemeniz gerekir.
+KernelSU resmi olarak Android GKI 2.0 cihazlarını (5.10+ çekirdekli) destekler, eski çekirdeklerle de (4.14+) uyumludur, ancak çekirdeği kendiniz derlemeniz gerekir.
 
 Bununla birlikte; WSA, ChromeOS ve konteyner tabanlı Android'in tamamı desteklenmektedir.
 
@@ -49,8 +49,8 @@ KernelSU'daki güvenlik açıklarını bildirme hakkında bilgi için, bkz [SECU
 
 ## Lisans
 
-- `kernel` klasöründeki dosyalar [GPL-2-only](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) lisansı altındadır.
-- `kernel` klasörü dışındaki bütün diğer bölümler [GPL-3-veya-sonraki](https://www.gnu.org/licenses/gpl-3.0.html) lisansı altındadır.
+- `kernel` ve `uapi` klasöründeki dosyalar [GPL-2-only](https://www.gnu.org/licenses/old-licenses/gpl-2.0.en.html) lisansı altındadır.
+- `kernel` ve `uapi` klasörü dışındaki bütün diğer bölümler [GPL-3-veya-sonraki](https://www.gnu.org/licenses/gpl-3.0.html) lisansı altındadır.
 
 ## Krediler
 

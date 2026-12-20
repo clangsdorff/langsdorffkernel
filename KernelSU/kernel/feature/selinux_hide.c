@@ -1,5 +1,9 @@
 #include "selinux_hide.h"
 #include "selinux/sepolicy.h"
+#include "selinux/selinux.h"
+#include "ss/policydb.h"
+#include <linux/audit.h>
+#include <linux/capability.h>
 #include <linux/cred.h>
 #include <linux/cpu.h>
 #include <linux/memory.h>
@@ -12,6 +16,8 @@
 #include <net/genetlink.h>
 #include <linux/moduleparam.h>
 #include <linux/mutex.h>
+#include <linux/security.h>
+#include <linux/xattr.h>
 #include <linux/version.h>
 // security/selinux/include/security.h
 #include <security.h>
@@ -28,11 +34,6 @@
 static DEFINE_MUTEX(selinux_hide_mutex);
 bool ksu_selinux_hide_enabled __read_mostly = false;
 bool ksu_selinux_hide_running __read_mostly = false;
-
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-#else
-struct selinux_state fake_state;
-#endif
 
 DEFINE_STATIC_KEY_FALSE(fake_status_initialize_key);
 struct page *fake_status = NULL;
@@ -94,12 +95,6 @@ static int ksu_selinux_hide_enable()
         pr_err("no backup sepolicy available, please save feature and reboot to retry!\n");
         return -EAGAIN;
     }
-
-#if LINUX_VERSION_CODE >= KERNEL_VERSION(6, 6, 0)
-#else
-    fake_state.initialized = true;
-    fake_state.policy = backup_sepolicy;
-#endif
 
     return 0;
 }
@@ -177,4 +172,3 @@ void ksu_selinux_hide_drop_backup_if_unused()
     }
     mutex_unlock(&selinux_hide_mutex);
 }
-

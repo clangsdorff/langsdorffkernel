@@ -29,6 +29,7 @@
 #include "supercall/supercall.h"
 #include "sulog/event.h"
 #include "uapi/sulog.h"
+#include "util.h"
 
 #define SU_PATH "/system/bin/su"
 #define SH_PATH "/system/bin/sh"
@@ -66,15 +67,6 @@ static const struct ksu_feature_handler su_compat_handler = {
     .set_handler = su_compat_feature_set,
 };
 
-static void __user *userspace_stack_buffer(const void *d, size_t len)
-{
-    // To avoid having to mmap a page in userspace, just write below the stack
-    // pointer.
-    char __user *p = (void __user *)current_user_stack_pointer() - len;
-
-    return copy_to_user(p, d, len) ? NULL : p;
-}
-
 static char __user *sh_user_path(void)
 {
     static const char sh_path[] = "/system/bin/sh";
@@ -89,27 +81,6 @@ static char __user *ksud_user_path(void)
     return userspace_stack_buffer(ksud_path, sizeof(ksud_path));
 }
 
-static const char __user *get_user_arg_ptr(struct user_arg_ptr argv, int nr)
-{
-    const char __user *native;
-
-#ifdef CONFIG_COMPAT
-    if (unlikely(argv.is_compat)) {
-        compat_uptr_t compat;
-
-        if (get_user(compat, argv.ptr.compat + nr))
-            return ERR_PTR(-EFAULT);
-
-        return compat_ptr(compat);
-    }
-#endif
-
-    if (get_user(native, argv.ptr.native + nr))
-        return ERR_PTR(-EFAULT);
-
-    return native;
-}
-
 /*
  * return 0 -> No further checks should be required afterwards
  * return non-zero -> Further checks should be continued afterwards
@@ -120,11 +91,11 @@ int ksu_handle_execveat_init(struct filename *filename, struct user_arg_ptr *arg
     if (current->pid == 1)
         return -EINVAL;
 
-    if (!is_init(get_current_cred()))
+    if (!is_init(current_cred()))
         return -EINVAL;
 
     if (unlikely(!strcmp(filename->name, KSUD_PATH))) {
-        const char __user *argv_user_ptr = get_user_arg_ptr(*argv_user, 0);
+        const char __user *argv_user_ptr = ksu_get_user_arg_ptr(*argv_user, 0);
         struct ksu_sulog_pending_event *pending_sucompat = NULL;
 
         pr_info("hook_manager: escape to root for init executing ksud: %d\n", current->pid);
@@ -169,7 +140,7 @@ int ksu_handle_execveat_init(struct filename *filename, struct user_arg_ptr *arg
 // the call from execve_handler_pre won't provided correct value for __never_use_argument, use them after fix execve_handler_pre, keeping them for consistence for manually patched code
 int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
                  void *argv_user, void *envp_user,
-                 int *__never_use_flags)
+                 int *flags)
 {
     struct filename *filename;
     struct ksu_sulog_pending_event *pending_sucompat = NULL;
@@ -204,7 +175,7 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 
     pending_sucompat = ksu_sulog_capture_sucompat(filename->name, (struct user_arg_ptr*)argv_user, GFP_KERNEL);
 
-    const char __user *argv_user_ptr = get_user_arg_ptr(*((struct user_arg_ptr*)argv_user), 0);
+    const char __user *argv_user_ptr = ksu_get_user_arg_ptr(*((struct user_arg_ptr*)argv_user), 0);
     if (!argv_user_ptr || IS_ERR(argv_user_ptr)) {
         pr_err("!argv_user_ptr || IS_ERR(argv_user_ptr)\n");
         return -EINVAL;
@@ -221,7 +192,7 @@ int ksu_handle_execveat_sucompat(int *fd, struct filename **filename_ptr,
 
 int ksu_handle_post_execveat_sucompat(int *fd, struct filename **filename_ptr,
                  void *argv_user, void *envp_user,
-                 int *__never_use_flags, int *retval)
+                 int *flags, int *retval)
 {
     if (*retval >= 0) {
         (void)ksu_install_su_fd();

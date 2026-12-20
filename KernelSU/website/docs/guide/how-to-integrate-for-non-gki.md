@@ -1,3 +1,7 @@
+---
+description: Archived guide to integrating KernelSU into non-GKI kernels via kprobe or manual source changes. Official non-GKI support ended in KernelSU v1.0.
+---
+
 # Integrate for non-GKI devices
 
 ::: warning
@@ -229,7 +233,7 @@ index 068fdbcc9e26..5348b7bb9db2 100644
  		goto out;
 ```
 
-For kernels eariler than 4.17, if you cannot find `do_faccessat`, just go to the definition of the `faccessat` syscall and place the call there:
+For kernels earlier than 4.17, if you cannot find `do_faccessat`, just go to the definition of the `faccessat` syscall and place the call there:
 
 ```diff
 diff --git a/fs/open.c b/fs/open.c

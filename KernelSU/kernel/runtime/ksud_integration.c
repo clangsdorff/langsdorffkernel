@@ -26,6 +26,7 @@
 #include "runtime/ksud_boot.h"
 #include "policy/feature.h"
 #include "selinux/selinux.h"
+#include "preinit/preinit.h"
 
 DEFINE_STATIC_KEY_TRUE(ksu_is_init_rc_hook_enabled);
 DEFINE_STATIC_KEY_TRUE(ksu_is_input_hook_enabled);
@@ -52,27 +53,6 @@ static const char KERNEL_SU_RC[] =
     "\n";
 // clang-format on
 
-static const char __user *get_user_arg_ptr(struct user_arg_ptr argv, int nr)
-{
-	const char __user *native;
-
-#ifdef CONFIG_COMPAT
-	if (unlikely(argv.is_compat)) {
-		compat_uptr_t compat;
-
-		if (get_user(compat, argv.ptr.compat + nr))
-			return ERR_PTR(-EFAULT);
-
-		return compat_ptr(compat);
-	}
-#endif
-
-	if (get_user(native, argv.ptr.native + nr))
-		return ERR_PTR(-EFAULT);
-
-	return native;
-}
-
 /*
  * count() counts the number of strings in array ARGV.
  */
@@ -88,7 +68,7 @@ static int __maybe_unused count(struct user_arg_ptr argv, int max)
 
     if (argv.ptr.native != NULL) {
         for (;;) {
-            const char __user *p = get_user_arg_ptr(argv, i);
+            const char __user *p = ksu_get_user_arg_ptr(argv, i);
 
             if (!p)
                 break;
@@ -116,7 +96,7 @@ static bool check_argv(struct user_arg_ptr argv, int index, const char *expected
     if (argc <= index)
         return false;
 
-    p = get_user_arg_ptr(argv, index);
+    p = ksu_get_user_arg_ptr(argv, index);
     if (!p || IS_ERR(p))
         goto fail;
 
@@ -158,6 +138,7 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
             char buf[16];
             if (check_argv(*argv, 1, "second_stage", buf, sizeof(buf))) {
                 pr_info("/system/bin/init second_stage executed\n");
+                ksu_preinit_release();
                 ksu_selinux_hide_handle_second_stage();
                 apply_kernelsu_rules();
                 cache_sid();
@@ -174,6 +155,7 @@ int ksu_handle_execveat_ksud(int *fd, struct filename **filename_ptr,
             char buf[16];
             if (check_argv(*argv, 1, "-Xzygote", buf, sizeof(buf))) {
                 pr_info("exec zygote, /data prepared, second_stage: %d\n", !static_key_enabled(&is_init_second_stage_not_executed));
+                ksu_preinit_release();
                 on_post_fs_data();
                 static_branch_disable(&is_first_zygote);
             }
@@ -189,7 +171,8 @@ static struct file_operations fops_proxy;
 static ssize_t ksu_rc_pos = 0;
 const size_t ksu_rc_len = sizeof(KERNEL_SU_RC) - 1;
 
-// Prefer /metadata/watchdog/ when present, else /metadata.
+// Prefer /metadata/vold, else /metadata/watchdog, else /metadata.
+#define MODULE_RC_PATH_VOLD "/metadata/vold/ksu/modules.rc"
 #define MODULE_RC_PATH_WATCHDOG "/metadata/watchdog/ksu/modules.rc"
 #define MODULE_RC_PATH_DEFAULT "/metadata/ksu/modules.rc"
 static char *module_rc_buf;
@@ -198,7 +181,12 @@ static ssize_t module_rc_pos;
 
 static struct file *open_module_rc(const char **chosen_path)
 {
-    struct file *f = filp_open(MODULE_RC_PATH_WATCHDOG, O_RDONLY, 0);
+    struct file *f = filp_open(MODULE_RC_PATH_VOLD, O_RDONLY, 0);
+    if (!IS_ERR(f)) {
+        *chosen_path = MODULE_RC_PATH_VOLD;
+        return f;
+    }
+    f = filp_open(MODULE_RC_PATH_WATCHDOG, O_RDONLY, 0);
     if (!IS_ERR(f)) {
         *chosen_path = MODULE_RC_PATH_WATCHDOG;
         return f;
@@ -405,11 +393,7 @@ static bool is_init_rc(struct file *fp)
         return false;
     }
 
-    const char *short_name = fp->f_path.dentry->d_name.name;
-    if (strcmp(short_name, "init.rc")) {
-        // we are only interest `init.rc` file name file
-        return false;
-    }
+    // Bind mounts retain the source dentry name, so match the mounted path.
     char path[256];
     char *dpath = d_path(&fp->f_path, path, sizeof(path));
 
@@ -477,8 +461,14 @@ void ksu_handle_sys_read(unsigned int fd, char __user **buf_ptr, size_t *count_p
 }
 
 static unsigned int volumedown_pressed_count = 0;
+static unsigned int volumeup_pressed_count = 0;
 
 static bool is_volumedown_enough(unsigned int count)
+{
+    return count >= 3;
+}
+
+static bool is_volumeup_enough(unsigned int count)
 {
     return count >= 3;
 }
@@ -487,7 +477,7 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
 {
     if (*type == EV_KEY && *code == KEY_VOLUMEDOWN) {
         int val = *value;
-        pr_info("KEY_VOLUMEDOWN val: %d\n", val);
+
         if (val) {
 	    // - We cannot call static_branch_disable() here as we are within the
 	    //   spinlock section, which is not sleepable.
@@ -499,7 +489,22 @@ int ksu_handle_input_handle_event(unsigned int *type, unsigned int *code, int *v
         }
     }
 
+    if (*type == EV_KEY && *code == KEY_VOLUMEUP) {
+        int val = *value;
+        if (val) {
+            if (is_volumeup_enough(volumeup_pressed_count))
+                return 0;
+            // key pressed, count it
+            volumeup_pressed_count += 1;
+        }
+    }
+
     return 0;
+}
+
+bool ksu_is_fastbootd_requested(void)
+{
+    return !ksu_boot_completed && is_volumeup_enough(volumeup_pressed_count);
 }
 
 bool ksu_is_safe_mode()
