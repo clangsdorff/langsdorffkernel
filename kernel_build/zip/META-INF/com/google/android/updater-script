@@ -1,0 +1,9 @@
+# ro.boot.bootloader is <model><region><version>, e.g. A145FXXU9DYG5
+assert(is_substring("A145F", getprop("ro.boot.bootloader")) || is_substring("A145M", getprop("ro.boot.bootloader")) || abort("This kernel is for SM-A145F/M only."));
+ui_print("Flashing boot");
+assert(package_extract_file("boot.img", "/dev/block/by-name/boot"));
+ui_print("Flashing vendor_boot");
+assert(package_extract_file("vendor_boot.img", "/dev/block/by-name/vendor_boot"));
+ui_print("Flashing vbmeta");
+assert(package_extract_file("vbmeta.img", "/dev/block/by-name/vbmeta"));
+ui_print("Done");
