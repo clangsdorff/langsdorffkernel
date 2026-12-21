@@ -806,10 +806,12 @@ void ems_set_task_cpu(struct task_struct *p, unsigned int new_cpu)
 void ems_set_binder_task(struct task_struct *p, bool sync,
 		struct binder_proc *proc)
 {
-	if (p && current->signal &&
-			(current->signal->oom_score_adj == 0) &&
-			((current->prio < DEFAULT_PRIO) ||
-			 (p->group_leader->prio < MAX_RT_PRIO)))
+	/* system_server and SystemUI run with a negative oom_score_adj */
+	if (!p || !current->signal || current->signal->oom_score_adj > 0)
+		return;
+
+	if ((sync && current->prio < DEFAULT_PRIO) ||
+	    p->group_leader->prio < MAX_RT_PRIO)
 		ems_binder_task(p) = 1;
 }
 
