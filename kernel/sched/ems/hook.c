@@ -161,6 +161,27 @@ static void ems_hook_update_misfit_status(void *data, struct task_struct *p,
 	ems_update_misfit_status(p, rq, need_update);
 }
 
+static void ems_hook_replace_next_task_fair(void *data, struct rq *rq,
+			struct task_struct **p_ptr, struct sched_entity **se_ptr,
+			bool *repick, bool simple, struct task_struct *prev)
+{
+	ems_replace_next_task_fair(rq, p_ptr, se_ptr, repick, simple, prev);
+}
+
+static void ems_hook_check_preempt_wakeup(void *data, struct rq *rq,
+			struct task_struct *p, bool *preempt, bool *nopreempt,
+			int wake_flags, struct sched_entity *se,
+			struct sched_entity *pse, int next_buddy_marked,
+			unsigned int granularity)
+{
+	ems_check_preempt_wakeup(rq, p, preempt, nopreempt);
+}
+
+static void ems_hook_do_sched_yield(void *data, struct rq *rq)
+{
+	ems_do_sched_yield(rq);
+}
+
 /******************************************************************************
  * built-in tracepoint                                                        *
  ******************************************************************************/
@@ -290,6 +311,18 @@ int hook_init(void)
 		return ret;
 
 	ret = register_trace_android_vh_arch_set_freq_scale(ems_hook_arch_set_freq_scale, NULL);
+	if (ret)
+		return ret;
+
+	ret = register_trace_android_rvh_do_sched_yield(ems_hook_do_sched_yield, NULL);
+	if (ret)
+		return ret;
+
+	ret = register_trace_android_rvh_check_preempt_wakeup(ems_hook_check_preempt_wakeup, NULL);
+	if (ret)
+		return ret;
+
+	ret = register_trace_android_rvh_replace_next_task_fair(ems_hook_replace_next_task_fair, NULL);
 	if (ret)
 		return ret;
 /*
