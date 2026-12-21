@@ -2660,6 +2660,11 @@
 			active-ratio = <0x19 0x64>;
 		};
 
+		tex {
+			top-app = <0x01>;
+			prio = <0x77>;
+		};
+
 		fclamp {
 
 			monitor-group {
