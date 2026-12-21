@@ -8044,14 +8044,43 @@ cpu_cgroup_css_alloc(struct cgroup_subsys_state *parent_css)
 	return &tg->css;
 }
 
+#ifdef CONFIG_FAIR_GROUP_SCHED
+/* Android leaves these at 1024, the weight of a single nice 0 task */
+#define UI_GROUP_SHARES		8192
+
+static const char * const ui_groups[] = {
+	"top-app",
+	"foreground",
+	"camera-daemon",
+};
+
+static void cpu_cgroup_set_ui_shares(struct cgroup_subsys_state *css)
+{
+	char name[16];
+
+	if (css_tg(css->parent) != &root_task_group)
+		return;
+
+	if (cgroup_name(css->cgroup, name, sizeof(name)) < 0)
+		return;
+
+	if (match_string(ui_groups, ARRAY_SIZE(ui_groups), name) >= 0)
+		sched_group_set_shares(css_tg(css), scale_load(UI_GROUP_SHARES));
+}
+#else
+static inline void cpu_cgroup_set_ui_shares(struct cgroup_subsys_state *css) { }
+#endif
+
 /* Expose task group only after completing cgroup initialization */
 static int cpu_cgroup_css_online(struct cgroup_subsys_state *css)
 {
 	struct task_group *tg = css_tg(css);
 	struct task_group *parent = css_tg(css->parent);
 
-	if (parent)
+	if (parent) {
 		sched_online_group(tg, parent);
+		cpu_cgroup_set_ui_shares(css);
+	}
 
 #ifdef CONFIG_UCLAMP_TASK_GROUP
 	/* Propagate the effective uclamp value for the new group */
