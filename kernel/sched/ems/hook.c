@@ -182,6 +182,18 @@ static void ems_hook_do_sched_yield(void *data, struct rq *rq)
 	ems_do_sched_yield(rq);
 }
 
+static void ems_hook_binder_wakeup_ilocked(void *data, struct task_struct *p,
+			bool sync, struct binder_proc *proc)
+{
+	ems_set_binder_task(p, sync, proc);
+}
+
+static void ems_hook_binder_restore_priority(void *data,
+			struct binder_transaction *t, struct task_struct *p)
+{
+	ems_clear_binder_task(p);
+}
+
 /******************************************************************************
  * built-in tracepoint                                                        *
  ******************************************************************************/
@@ -311,6 +323,14 @@ int hook_init(void)
 		return ret;
 
 	ret = register_trace_android_vh_arch_set_freq_scale(ems_hook_arch_set_freq_scale, NULL);
+	if (ret)
+		return ret;
+
+	ret = register_trace_android_vh_binder_restore_priority(ems_hook_binder_restore_priority, NULL);
+	if (ret)
+		return ret;
+
+	ret = register_trace_android_vh_binder_wakeup_ilocked(ems_hook_binder_wakeup_ilocked, NULL);
 	if (ret)
 		return ret;
 
