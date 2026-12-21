@@ -50,6 +50,7 @@
 - CPU & GPU Overclock, `${fps_position}` hook, updated sdfat driver: [Gabriel2392](https://github.com/Gabriel2392)
 - Dex touchpad support: [rsuntk](https://github.com/rsuntk)
 - KernelSU: [tiann](https://github.com/tiann/)
+- Zip installer: [AOSP](https://android.googlesource.com/platform/bootable/deprecated-ota) updater, built from [PixelOS](https://github.com/PixelOS-AOSP/android_bootable_deprecated-ota)
 - BPF backports: Yonghong Song, Stanislav Fomichev, Xu Liu, Brendan Jackman, Ilya Leoshkevich, Daniel Borkmann, Hou Tao and the other Linux BPF developers, checked against the [LineageOS](https://github.com/LineageOS/android_kernel_qcom_sm8450) sm8450 series by ExtremeXT
 - uname override for bpfloader and netd: [Juhyung Park](https://github.com/arter97), [Pzqqt](https://github.com/Pzqqt)
 
