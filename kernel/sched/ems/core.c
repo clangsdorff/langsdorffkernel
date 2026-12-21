@@ -140,6 +140,18 @@ void tex_dequeue_task(struct task_struct *p, int cpu)
 	}
 }
 
+/* A throttled group is off the runqueue while its tasks stay on the list */
+static bool tex_can_run(struct task_struct *p)
+{
+	struct sched_entity *se;
+
+	for (se = &p->se; se; se = se->parent)
+		if (!se->on_rq)
+			return false;
+
+	return true;
+}
+
 void tex_replace_next_task_fair(struct rq *rq, struct task_struct **p_ptr,
 				struct sched_entity **se_ptr, bool *repick,
 				bool simple, struct task_struct *prev)
@@ -150,6 +162,8 @@ void tex_replace_next_task_fair(struct rq *rq, struct task_struct **p_ptr,
 		return;
 
 	p = ems_qjump_first_entry(ems_qjump_list(rq));
+	if (!tex_can_run(p))
+		return;
 
 	*p_ptr = p;
 	*se_ptr = &p->se;
