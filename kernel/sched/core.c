@@ -8046,17 +8046,18 @@ cpu_cgroup_css_alloc(struct cgroup_subsys_state *parent_css)
 
 #ifdef CONFIG_FAIR_GROUP_SCHED
 /* Android leaves these at 1024, the weight of a single nice 0 task */
-#define UI_GROUP_SHARES		8192
+#define UI_GROUP_SHARES		2048
 
 static const char * const ui_groups[] = {
 	"top-app",
 	"foreground",
+	"foreground_window",
 	"camera-daemon",
 };
 
 static void cpu_cgroup_set_ui_shares(struct cgroup_subsys_state *css)
 {
-	char name[16];
+	char name[24];
 
 	if (css_tg(css->parent) != &root_task_group)
 		return;
