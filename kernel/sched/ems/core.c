@@ -140,14 +140,30 @@ void tex_dequeue_task(struct task_struct *p, int cpu)
 	}
 }
 
-/* A throttled group is off the runqueue while its tasks stay on the list */
+static bool tex_unfair_to(struct sched_entity *se, struct sched_entity *other)
+{
+	return other && other->on_rq && wakeup_preempt_entity(se, other) == 1;
+}
+
+/*
+ * A throttled group is off the runqueue while its tasks stay on the list.
+ * Otherwise follow the next buddy rule and only jump while it is not unfair,
+ * so kworkers and ksoftirqd still get the CPU. curr is not in the tree.
+ */
 static bool tex_can_run(struct task_struct *p)
 {
 	struct sched_entity *se;
 
-	for (se = &p->se; se; se = se->parent)
+	for (se = &p->se; se; se = se->parent) {
+		struct cfs_rq *cfs_rq = cfs_rq_of(se);
+
 		if (!se->on_rq)
 			return false;
+
+		if (tex_unfair_to(se, __pick_first_entity(cfs_rq)) ||
+		    tex_unfair_to(se, cfs_rq->curr))
+			return false;
+	}
 
 	return true;
 }
@@ -341,7 +357,7 @@ void tex_check_preempt_wakeup(struct rq *rq, struct task_struct *p,
 	tex_update_stats(rq, curr);
 
 	if (curr == ems_qjump_first_entry(ems_qjump_list(rq)))
-		*ignore = true;
+		*ignore = tex_can_run(curr);
 	else
 		*preempt = true;
 

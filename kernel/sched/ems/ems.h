@@ -526,6 +526,7 @@ enum {
 #define TEX_FULL_WINDOWS	(TEX_WINDOW * TEX_WINDOW_COUNT)
 
 extern void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se);
+extern int wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se);
 extern bool is_boosted_tex_task(struct task_struct *p);
 extern void tex_enqueue_task(struct task_struct *p, int cpu);
 extern void tex_dequeue_task(struct task_struct *p, int cpu);

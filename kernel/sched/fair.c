@@ -629,6 +629,7 @@ struct sched_entity *__pick_first_entity(struct cfs_rq *cfs_rq)
 
 	return rb_entry(left, struct sched_entity, run_node);
 }
+EXPORT_SYMBOL_GPL(__pick_first_entity);
 
 static struct sched_entity *__pick_next_entity(struct sched_entity *se)
 {
@@ -4691,8 +4692,7 @@ void set_next_entity(struct cfs_rq *cfs_rq, struct sched_entity *se)
 EXPORT_SYMBOL_GPL(set_next_entity);
 
 
-static int
-wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se);
+int wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se);
 
 /*
  * Pick the next process, keeping these things in mind, in this order:
@@ -7247,8 +7247,7 @@ static unsigned long wakeup_gran(struct sched_entity *se)
  *  w(c, s3) =  1
  *
  */
-static int
-wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se)
+int wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se)
 {
 	s64 gran, vdiff = curr->vruntime - se->vruntime;
 
@@ -7261,6 +7260,7 @@ wakeup_preempt_entity(struct sched_entity *curr, struct sched_entity *se)
 
 	return 0;
 }
+EXPORT_SYMBOL_GPL(wakeup_preempt_entity);
 
 static void set_last_buddy(struct sched_entity *se)
 {
