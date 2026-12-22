@@ -57,7 +57,7 @@
 # Download
 - Download (version)**e** for Enforcing, **en** for no overclock & root variant
 - Download (version)**p** for Permissive, **pn** for no overclock & root variant
-- Releases: [Here](https://github.com/clangsdorff/langsdorffkernel/releases)
+- Releases: [Here](https://github.com/s5e3830-dev/langsdorffkernel/releases)
 
 **Device & Notes**
 - Device: A145F / A145M (Exynos 850)
