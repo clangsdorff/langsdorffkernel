@@ -1332,6 +1332,8 @@ static char *task_cgroup_simple_name[] = {
 	"rt",
 	"sy",
 	"syb",
+	"d2o",
+	"fgw",
 	"n-h",
 	"c-d",
 	"mg",
