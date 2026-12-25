@@ -170,6 +170,7 @@ struct a96t396_data {
 	int grip_int;			/* irq pin gpio */
 	const char *dvdd_vreg_name;	/* regulator name */
 	struct regulator *dvdd_vreg;	/* regulator */
+	bool dvdd_enabled;		/* we hold a regulator reference */
 	int (*power)(void *, bool on);	/* power onoff function ptr */
 	const char *fw_path;
 	bool probe_done;
@@ -2834,23 +2835,25 @@ static int a96t396_power_onoff(void *pdata, bool on)
 
 	if (on) {
 		if (data->dvdd_vreg) {
-			if (reg_enabled == 0) {
+			if (!data->dvdd_enabled) {
 				ret = regulator_enable(data->dvdd_vreg);
 				if (ret) {
 					GRIP_ERR("dvdd reg enable fail\n");
 					return ret;
 				}
+				data->dvdd_enabled = true;
 				GRIP_INFO("dvdd_vreg turned on\n");
 			}
 		}
 	} else {
 		if (data->dvdd_vreg) {
-			if (reg_enabled == 1) {
+			if (data->dvdd_enabled) {
 				ret = regulator_disable(data->dvdd_vreg);
 				if (ret) {
 					GRIP_ERR("dvdd reg disable fail\n");
 					return ret;
 				}
+				data->dvdd_enabled = false;
 				GRIP_INFO("dvdd_vreg turned off\n");
 			}
 		}
